@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFC928">
-  <meta name="jq-pwa-version" content="10.33.0">
+  <meta name="jq-pwa-version" content="10.34.0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="真好點">
@@ -139,6 +139,31 @@
     @media all and (display-mode: fullscreen){#installStrip{display:none!important}}
     #gasBridge{position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0;opacity:0;pointer-events:none}
     @media(min-width:680px){.app{padding-top:24px}.hero{padding:29px}.hero h2{font-size:29px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .field{margin:6px 0 12px}.survey-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.survey-grid .survey-card{margin:0}.admin-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.admin-layout .card{margin:0}}
+
+    /* v10.34：填寫頁題目與商品分類雙層摺疊；收合僅隱藏內容，不會移除或重設輸入值。 */
+    .question-fold,.product-category-fold{display:block;margin:13px 0;border:1px solid #eadfc9;border-radius:16px;background:#fffdf8;overflow:hidden;box-shadow:0 3px 12px rgba(90,65,24,.055)}
+    .question-fold>summary,.product-category-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 15px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+    .question-fold>summary::-webkit-details-marker,.product-category-fold>summary::-webkit-details-marker{display:none}
+    .question-fold>summary:after,.product-category-fold>summary:after{content:'＋';flex:none;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#f3e7ce;color:#76551d;font-weight:900}
+    .question-fold[open]>summary:after,.product-category-fold[open]>summary:after{content:'－'}
+    .question-fold>summary{background:#fffaf0;color:#574322}
+    .question-fold-title,.category-fold-title{font-weight:850;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+    .question-fold-meta{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:none;white-space:nowrap}
+    .question-fold-meta .required,.question-fold-meta .optional{font-size:11px}
+    .question-fold-status{font-size:12px;font-weight:750;color:#89795e}
+    .question-fold-status.is-pending{color:#a34a2b}
+    .question-fold-status.is-done{color:#28734d}
+    .question-fold-body{padding:12px 14px 14px;border-top:1px solid #f0e5d1;background:#fff}
+    .question-fold .question-box{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+    .question-fold .product-question-box>label{display:none!important}
+    .question-fold .product-qty-panel{padding:0;border-radius:0}
+    .question-fold.is-invalid{border-color:#d94848;box-shadow:0 0 0 2px rgba(217,72,72,.12)}
+    .product-category-fold{margin:17px 0;border:1.5px solid #d9c28e;background:#fffaf0}
+    .product-category-fold>summary{min-height:59px;background:linear-gradient(110deg,#f9edcd,#fff8e7);color:#61491f}
+    .category-fold-count{font-size:12px;color:#7d6a48;white-space:nowrap}
+    .category-fold-body{padding:5px 12px 10px;background:#fffdf8}
+    .category-fold-body .question-fold{margin:10px 0}
+    @media(max-width:420px){.question-fold>summary,.product-category-fold>summary{padding:11px 12px;gap:8px}.question-fold-meta{gap:5px}.category-fold-count{font-size:11px}}
   </style>
 
 <script id="jq-dynamic-pwa-manifest">
@@ -452,7 +477,7 @@ function registerCloudFailure(method,args,message){
   state.cloudReadOnlyMode=true;
   state.cloudFailureDismissed=false;
   state.cloudFailureVersion=(Number(state.cloudFailureVersion)||0)+1;
-  state.lastCloudFailure={method:String(method||''),category:category.code,title:category.title,action:category.action,message:String(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.33.0',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
+  state.lastCloudFailure={method:String(method||''),category:category.code,title:category.title,action:category.action,message:String(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.34.0',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
   renderCloudFailurePanel();
   setStatus('雲端狀態尚未確認，已啟用唯讀保護',false);
 }
@@ -742,9 +767,70 @@ function renderQuestion(q,answers){
     body=`<div class="option-list">${(q.options||[]).map(o=>{const chosen=Array.isArray(answer)?answer.find(x=>x.optionId===o.id):null;return `<div class="option item-option"><input type="checkbox" class="item-check" value="${esc(o.id)}" ${chosen?'checked':''}><div style="flex:1;min-width:0"><div class="option-name">${esc(o.label)} ${Number(o.price||0)?`<span class="price">${money(o.price)}</span>`:''}</div><div class="qty-row"><span class="tiny muted">數量</span><input class="qty item-qty" type="number" min="1" max="${Number(q.maxQty||10)}" value="${chosen?Number(chosen.qty||1):1}"><input class="input note-input item-note" style="flex:1;min-width:110px;min-height:36px;padding:7px 9px" maxlength="300" placeholder="備註（選填）" value="${esc(chosen?chosen.note||'':'')}"></div></div></div>`}).join('')}</div>`;
   }
   const boxItemMode=q.type==='items'?(formItemMode||'product'):'';
-  return `<div class="field question-box ${boxItemMode==='product'?'product-question-box':''}" data-qid="${esc(q.id)}" data-type="${esc(q.type)}" data-item-mode="${boxItemMode}"><label>${esc(q.label)}${required}</label>${body}</div>`;
+  return `<details class="question-fold" data-qid="${esc(q.id)}" data-required="${q.required?'1':'0'}"><summary><span class="question-fold-title">${esc(q.label)}</span><span class="question-fold-meta">${required}<span class="question-fold-status">${q.required?'待填寫':'選填'}</span></span></summary><div class="question-fold-body"><div class="field question-box ${boxItemMode==='product'?'product-question-box':''}" data-qid="${esc(q.id)}" data-type="${esc(q.type)}" data-item-mode="${boxItemMode}">${body}</div></div></details>`;
 }
 
+
+function renderSurveyQuestionGroups(questions,answers){
+  const groups=[],categoryIndex=new Map();
+  (questions||[]).forEach(q=>{
+    const isProduct=q&&q.type==='items'&&(q.itemMode==='product'||q.basePrice!==undefined);
+    const category=isProduct?String(q.category||'').trim().slice(0,60):'';
+    if(!category){groups.push({type:'question',question:q});return;}
+    const categoryKey=category.replace(/\s+/g,' ').toLocaleLowerCase();
+    if(!categoryIndex.has(categoryKey)){
+      const group={type:'category',category:category,questions:[]};
+      categoryIndex.set(categoryKey,group);groups.push(group);
+    }
+    categoryIndex.get(categoryKey).questions.push(q);
+  });
+  return groups.map(group=>{
+    if(group.type==='question')return renderQuestion(group.question,answers);
+    return `<details class="product-category-fold" data-category="${esc(group.category)}"><summary><span class="category-fold-title">${esc(group.category)}</span><span class="category-fold-count">${group.questions.length} 項商品</span></summary><div class="category-fold-body">${group.questions.map(q=>renderQuestion(q,answers)).join('')}</div></details>`;
+  }).join('');
+}
+function questionHasAnswer(box){
+  if(!box)return false;
+  const type=box.dataset.type;
+  if(type==='text'||type==='textarea'||type==='date'||type==='number')return !!String(box.querySelector('[data-answer]')?.value||'').trim();
+  if(type==='rating'||type==='single'||type==='multi'||type==='dropdown')return !!(box.querySelector('input:checked')||String(box.querySelector('select[data-answer]')?.value||''));
+  if(type==='items'&&box.dataset.itemMode==='product'){
+    const qty=Number(box.querySelector('[data-qty-role="product"]')?.value||0);
+    const legacy=box.querySelectorAll('.item-check:checked').length;
+    const custom=Array.from(box.querySelectorAll('[data-qty-role="custom"]')).some(el=>Number(el.value||0)>0);
+    return qty>0||legacy>0||custom;
+  }
+  if(type==='items')return box.querySelectorAll('.item-check:checked').length>0;
+  return false;
+}
+function questionIsComplete(box){
+  if(!box)return false;
+  if(box.dataset.type==='items'&&box.dataset.itemMode==='product'){
+    if(box.querySelector('.item-check'))return box.querySelectorAll('.item-check:checked').length>0;
+    return Number(box.querySelector('[data-qty-role="product"]')?.value||0)>0;
+  }
+  if(box.dataset.type==='items')return box.querySelectorAll('.item-check:checked').length>0;
+  return questionHasAnswer(box);
+}
+function updateQuestionFoldSummaries(rootSelector='#questionForm'){
+  const root=typeof rootSelector==='string'?document.querySelector(rootSelector):rootSelector;
+  if(!root)return;
+  root.querySelectorAll('.question-fold').forEach(fold=>{
+    const box=fold.querySelector('.question-box');
+    const status=fold.querySelector('.question-fold-status');
+    if(!box||!status)return;
+    const complete=questionIsComplete(box),has=questionHasAnswer(box),required=fold.dataset.required==='1';
+    status.textContent=complete?'已填寫':(required?'待填寫':(has?'已填寫':'選填'));
+    status.classList.toggle('is-pending',required&&!complete);
+    status.classList.toggle('is-done',complete);
+  });
+  root.querySelectorAll('.product-category-fold').forEach(group=>{
+    const boxes=Array.from(group.querySelectorAll('.question-box'));
+    const selected=boxes.filter(box=>questionHasAnswer(box)&&questionIsComplete(box)).length;
+    const count=group.querySelector('.category-fold-count');
+    if(count)count.textContent=selected+' / '+boxes.length+' 項已填寫';
+  });
+}
 
 function renderSurveyForm(initialAnswers){
   const s=state.activeSurvey;if(!s)return;
@@ -753,7 +839,7 @@ function renderSurveyForm(initialAnswers){
   $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero"><h2>${esc(s.title)}</h2><p>${esc(s.description||'請依照題目填寫資料。')}</p></section>
     ${s.status!=='開放中'?'<div class="notice">這份問卷已結束，只能查詢自己的回覆。</div>':''}
     <section class="card"><h3>填寫者資料</h3><div class="form-grid"><div class="field"><label>姓名<span class="required">必填</span></label><input id="profileName" class="input" maxlength="60" value="${esc(profile.name||'')}" placeholder="請輸入姓名"></div><div class="field"><label>手機／聯絡電話<span class="required">必填</span></label><input id="profilePhone" class="input" inputmode="tel" maxlength="20" value="${esc(profile.phone||'')}" placeholder="請輸入電話"></div></div><p class="tiny muted">姓名與電話用於查詢及核對自己的回覆；試算表只顯示電話末四碼。</p></section>
-    <section class="card"><h3>問卷內容</h3><div id="questionForm">${s.questions.map(q=>renderQuestion(q,initialAnswers)).join('')}</div><div class="total-box"><span>本次金額（如有價格題目）</span><strong id="liveTotal">$0</strong></div>
+    <section class="card"><h3>問卷內容</h3><div id="questionForm">${renderSurveyQuestionGroups(s.questions||[],initialAnswers)}</div><div class="total-box"><span>本次金額（如有價格題目）</span><strong id="liveTotal">$0</strong></div>
       ${s.status==='開放中'?`<button class="btn btn-primary btn-block" onclick="submitCurrentSurvey()">${editing?'儲存修改':'確認並送出'}</button>`:''}
       <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="openLookup('${esc(s.id)}')">查詢我的回覆</button>
     </section>`;
@@ -762,9 +848,9 @@ function renderSurveyForm(initialAnswers){
   $('profileName').addEventListener('input',saveProfileFields);
   $('profilePhone').addEventListener('input',saveProfileFields);
   document.querySelectorAll('#questionForm .question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);
-  updateLiveTotal();
-  $('questionForm').addEventListener('change',()=>{document.querySelectorAll('#questionForm .question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateLiveTotal();});
-  $('questionForm').addEventListener('input',updateLiveTotal);
+  updateLiveTotal();updateQuestionFoldSummaries();
+  $('questionForm').addEventListener('change',()=>{document.querySelectorAll('#questionForm .question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateLiveTotal();updateQuestionFoldSummaries();});
+  $('questionForm').addEventListener('input',()=>{updateLiveTotal();updateQuestionFoldSummaries();});
 }
 
 
@@ -832,12 +918,30 @@ function currentAmount(){
   return sum;
 }
 function updateLiveTotal(){const el=$('liveTotal');if(el)el.textContent=money(currentAmount())}
-
+function revealFirstMissingRequiredQuestion(){
+  const root=$('questionForm');if(!root||!state.activeSurvey)return null;
+  for(const q of (state.activeSurvey.questions||[])){
+    if(!q.required)continue;
+    const fold=Array.from(root.querySelectorAll('.question-fold')).find(x=>x.dataset.qid===String(q.id));
+    const box=fold&&fold.querySelector('.question-box');
+    if(!box||!questionIsComplete(box)){
+      const category=fold&&fold.closest('.product-category-fold');
+      if(category)category.open=true;
+      if(fold){fold.open=true;fold.classList.add('is-invalid');fold.scrollIntoView({behavior:'smooth',block:'center'});}
+      updateQuestionFoldSummaries(root);
+      toast('請完成必填題目：「'+q.label+'」。');
+      return fold||null;
+    }
+  }
+  root.querySelectorAll('.question-fold.is-invalid').forEach(x=>x.classList.remove('is-invalid'));
+  return null;
+}
 
 async function submitCurrentSurvey(){
   const profile={name:$('profileName').value.trim(),phone:$('profilePhone').value.trim()};
   rememberIdentity(profile);
   if(!profile.name||!profile.phone){toast('請填寫姓名及電話');return;}
+  if(revealFirstMissingRequiredQuestion())return;
   const answers=collectAnswers();
   const total=currentAmount();
   const isEdit=!!state.editingResponse;
@@ -1002,7 +1106,7 @@ function copyProductCustomizations(targetId){
 
 function newQuestion(type='text'){
   const q={id:'q'+Math.random().toString(36).slice(2,10),label:'',type:type,required:false,maxQty:10,options:[]};
-  if(type==='items'){q.itemMode='product';q.basePrice=0;q.allowNote=true;q.options=[];}
+  if(type==='items'){q.itemMode='product';q.category='';q.basePrice=0;q.allowNote=true;q.options=[];}
   else if(['single','multi','dropdown'].includes(type))q.options=[{id:'o'+Math.random().toString(36).slice(2,8),label:'選項一',price:0},{id:'o'+Math.random().toString(36).slice(2,8),label:'選項二',price:0}];
   return q;
 }
@@ -1036,7 +1140,7 @@ function questionEditorHtml(q,index,allQuestions){
   const mode=q.type==='items'?'product':'';
   let extra='';
   if(q.type==='items'){
-    extra=`<div class="field product-base-price-field"><label>主商品單價（元）</label><input class="input qe-base-price" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="${Number(q.basePrice??0)}" placeholder="請輸入主商品單價"><p class="tiny muted" style="margin:6px 0 0">上方題目名稱就是主商品名稱；主商品金額會依訂購數量計算。</p></div>
+    extra=`<div class="field"><label>商品分類（選填）</label><input class="input qe-category" maxlength="60" value="${esc(q.category||'')}" placeholder="例如：雞肉類、豬肉類、牛肉類"><p class="tiny muted" style="margin:6px 0 0">相同分類的商品會在填寫頁歸在同一個可摺疊分類中；留白代表不分類。</p></div><div class="field product-base-price-field"><label>主商品單價（元）</label><input class="input qe-base-price" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="${Number(q.basePrice??0)}" placeholder="請輸入主商品單價"><p class="tiny muted" style="margin:6px 0 0">上方題目名稱就是主商品名稱；主商品金額會依訂購數量計算。</p></div>
       <div class="editor-grid"><div class="field"><label>主商品最多數量</label><input class="input qe-maxqty" type="number" min="1" max="99" value="${Number(q.maxQty||10)}"></div><div class="field"><label>商品備註</label><label class="checkline" style="padding:12px 0"><input class="qe-allow-note" type="checkbox" ${q.allowNote!==false?'checked':''}> 允許填寫備註</label></div></div>
       ${productCustomizationSourceHtml(q.id,allQuestions)}<div class="field"><div class="item-options-title">客製化／加購項目</div><div class="qe-options">${(q.options||[]).map(o=>optionEditorHtml(o,true)).join('')}</div><button class="btn btn-plain btn-block" onclick="addOption('${esc(q.id)}')">＋ 新增客製化／加購項目</button><p class="tiny muted">例如加飯、加肉、加蛋、少冰。各項目可單獨設定價格及最多數量；免費項目可填 0 元。</p></div>`;
   } else if(['single','multi','dropdown'].includes(q.type)){
@@ -1059,6 +1163,7 @@ function readBuilderDraft(){
     const q={id:box.dataset.qid,label:box.querySelector('.qe-label').value.trim(),type,required:box.querySelector('.qe-required').checked,maxQty:Number(box.querySelector('.qe-maxqty')?.value||10),options:[]};
     if(type==='items'){
       q.itemMode='product';
+      q.category=String(box.querySelector('.qe-category')?.value||'').trim().slice(0,60);
       q.basePrice=Number(box.querySelector('.qe-base-price')?.value||0);
       q.allowNote=box.querySelector('.qe-allow-note')?.checked!==false;
       box.querySelectorAll('.option-editor').forEach(op=>q.options.push({id:op.dataset.optionId,label:op.querySelector('.qe-option-label').value.trim(),price:Number(op.querySelector('.qe-option-price').value||0),maxQty:Number(op.querySelector('.qe-option-maxqty')?.value||10)}));
@@ -1603,7 +1708,7 @@ function renderResponses(){
   const generalStatsCard=hasGeneralOptionQuestions?`<div class="card"><h3>一般選項統計</h3>${stats||'<div class="muted small">目前尚無一般選項作答。</div>'}</div>`:'';
   $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero"><h2>${esc(s.title)}</h2><p>問卷回覆及統計資料</p></section><div class="card"><div class="stat-grid"><div class="stat"><b>${list.length}</b><span>回覆筆數</span></div><div class="stat"><b>${money(total)}</b><span>金額合計</span></div><div class="stat"><b>${s.status==='開放中'?'開放中':s.status==='已結束'?'已結束':'未開放'}</b><span>問卷狀態</span></div></div><button class="btn btn-green btn-block" style="margin-top:12px" onclick="exportSurveyExcel('${esc(s.id)}')">下載 Excel（個別回覆＋店家統整）</button></div><div class="card"><h3>店家下單統整（商品數量、客製化及金額）</h3>${renderShopOrderSummaryHtml(shopSummary)}</div>${generalStatsCard}<div class="card"><h3>個別回覆</h3>${list.length?list.map(r=>`<div class="order-card"><div class="order-top"><b>${esc(r.name)}（電話末四碼 ${esc(r.phoneLast4)}）</b><span class="amount">${money(r.amount)}</span></div><div class="tiny muted">${esc(dateText(r.submittedAt))} ・ ${esc(r.responseId)}</div>${renderFilledAnswersHtml(s,r.answers)}<button class="btn btn-secondary btn-block" style="margin-top:10px" onclick="adminEditResponse('${esc(r.responseId)}')">管理者修改這筆回覆</button></div>`).join(''):'<div class="notice">目前沒有回覆。</div>'}</div>`;
 }
-function adminEditResponse(responseId){const r=state.adminResponses.find(x=>x.responseId===responseId);if(!r)return;const s=state.adminSurvey;showModal(`<h3>管理者修改回覆</h3><p class="small muted">${esc(r.name)} ・ ${esc(responseId)}</p><div id="adminQuestionForm">${s.questions.map(q=>renderQuestion(q,r.answers)).join('')}</div><div class="btn-row"><button class="btn btn-primary" onclick="saveAdminResponse('${esc(responseId)}')">儲存</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);document.querySelectorAll('#adminQuestionForm .question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability)}
+function adminEditResponse(responseId){const r=state.adminResponses.find(x=>x.responseId===responseId);if(!r)return;const s=state.adminSurvey;showModal(`<h3>管理者修改回覆</h3><p class="small muted">${esc(r.name)} ・ ${esc(responseId)}</p><div id="adminQuestionForm">${renderSurveyQuestionGroups(s.questions||[],r.answers)}</div><div class="btn-row"><button class="btn btn-primary" onclick="saveAdminResponse('${esc(responseId)}')">儲存</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);const root=$('adminQuestionForm');root.querySelectorAll('.question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateQuestionFoldSummaries(root);root.addEventListener('change',()=>{root.querySelectorAll('.question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateQuestionFoldSummaries(root)});root.addEventListener('input',()=>updateQuestionFoldSummaries(root))}
 async function saveAdminResponse(id){const answers=collectAnswersFrom('#adminQuestionForm');setBusy(true);try{const r=await api('adminUpdateResponse',state.token,state.adminSurvey.id,id,answers);toast(r.message);closeModal();await viewResponses(state.adminSurvey.id)}catch(err){toast(err.message)}finally{setBusy(false)}}
 
 async function exportSurveyExcel(id){setBusy(true);try{const r=await api('exportSurveyXlsx',state.token,id);const raw=atob(r.base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Excel 匯出完成')}catch(err){toast('匯出失敗：'+err.message)}finally{setBusy(false)}}
