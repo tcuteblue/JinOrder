@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFC928">
-  <meta name="jq-pwa-version" content="10.34.0">
+  <meta name="jq-pwa-version" content="10.35.0">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="真好點">
@@ -124,7 +124,7 @@
     .copy-custom-settings{margin:12px 0;padding:12px;border:1px dashed #dfbf69;border-radius:13px;background:#fffaf0}.copy-custom-settings>label{display:block;font-weight:850;color:#76520e;margin-bottom:7px}.copy-custom-settings .editor-grid{grid-template-columns:minmax(0,1fr) auto}.copy-custom-settings .editor-grid button{white-space:nowrap}
     .option-editor.product-option-editor{grid-template-columns:minmax(0,1fr) minmax(100px,125px) 36px}
     .shop-summary-wrap{overflow-x:auto}
-    .shop-summary{width:100%;border-collapse:collapse;min-width:450px;font-size:14px}
+    .shop-summary{width:100%;border-collapse:collapse;min-width:600px;font-size:14px}
     .shop-summary th,.shop-summary td{padding:9px 8px;border-bottom:1px solid #eee3ce;text-align:left;white-space:nowrap}
     .shop-summary th{background:#fff4d5;color:#6d4d13}
     .shop-summary td.money-cell{text-align:right;font-weight:800;color:#9d650e}
@@ -140,7 +140,7 @@
     #gasBridge{position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0;opacity:0;pointer-events:none}
     @media(min-width:680px){.app{padding-top:24px}.hero{padding:29px}.hero h2{font-size:29px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-grid .field{margin:6px 0 12px}.survey-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.survey-grid .survey-card{margin:0}.admin-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.admin-layout .card{margin:0}}
 
-    /* v10.34：填寫頁題目與商品分類雙層摺疊；收合僅隱藏內容，不會移除或重設輸入值。 */
+    /* v10.35：填寫頁題目與商品分類雙層摺疊；收合僅隱藏內容，不會移除或重設輸入值。 */
     .question-fold,.product-category-fold{display:block;margin:13px 0;border:1px solid #eadfc9;border-radius:16px;background:#fffdf8;overflow:hidden;box-shadow:0 3px 12px rgba(90,65,24,.055)}
     .question-fold>summary,.product-category-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 15px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
     .question-fold>summary::-webkit-details-marker,.product-category-fold>summary::-webkit-details-marker{display:none}
@@ -477,7 +477,7 @@ function registerCloudFailure(method,args,message){
   state.cloudReadOnlyMode=true;
   state.cloudFailureDismissed=false;
   state.cloudFailureVersion=(Number(state.cloudFailureVersion)||0)+1;
-  state.lastCloudFailure={method:String(method||''),category:category.code,title:category.title,action:category.action,message:String(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.34.0',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
+  state.lastCloudFailure={method:String(method||''),category:category.code,title:category.title,action:category.action,message:String(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.35.0',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
   renderCloudFailurePanel();
   setStatus('雲端狀態尚未確認，已啟用唯讀保護',false);
 }
@@ -1139,14 +1139,16 @@ function questionEditorHtml(q,index,allQuestions){
   const typeOptions=[['items','商品題'],['text','簡答題'],['textarea','段落文字'],['single','單選題'],['multi','多選題'],['dropdown','下拉選單'],['date','日期題'],['number','數字題'],['rating','1～5 分評分']];
   const mode=q.type==='items'?'product':'';
   let extra='';
+  let categoryControl='';
   if(q.type==='items'){
-    extra=`<div class="field"><label>商品分類（選填）</label><input class="input qe-category" maxlength="60" value="${esc(q.category||'')}" placeholder="例如：雞肉類、豬肉類、牛肉類"><p class="tiny muted" style="margin:6px 0 0">相同分類的商品會在填寫頁歸在同一個可摺疊分類中；留白代表不分類。</p></div><div class="field product-base-price-field"><label>主商品單價（元）</label><input class="input qe-base-price" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="${Number(q.basePrice??0)}" placeholder="請輸入主商品單價"><p class="tiny muted" style="margin:6px 0 0">上方題目名稱就是主商品名稱；主商品金額會依訂購數量計算。</p></div>
+    categoryControl=`<div class="field"><label>商品分類（選填）</label><input class="input qe-category" maxlength="60" value="${esc(q.category||'')}" placeholder="例如：雞肉類、豬肉類、牛肉類"><p class="tiny muted" style="margin:6px 0 0">相同分類的商品會在填寫頁歸在同一個可摺疊分類中；留白代表不分類。</p></div>`;
+    extra=`<div class="field product-base-price-field"><label>主商品單價（元）</label><input class="input qe-base-price" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="${Number(q.basePrice??0)}" placeholder="請輸入主商品單價"><p class="tiny muted" style="margin:6px 0 0">上方題目名稱就是主商品名稱；主商品金額會依訂購數量計算。</p></div>
       <div class="editor-grid"><div class="field"><label>主商品最多數量</label><input class="input qe-maxqty" type="number" min="1" max="99" value="${Number(q.maxQty||10)}"></div><div class="field"><label>商品備註</label><label class="checkline" style="padding:12px 0"><input class="qe-allow-note" type="checkbox" ${q.allowNote!==false?'checked':''}> 允許填寫備註</label></div></div>
       ${productCustomizationSourceHtml(q.id,allQuestions)}<div class="field"><div class="item-options-title">客製化／加購項目</div><div class="qe-options">${(q.options||[]).map(o=>optionEditorHtml(o,true)).join('')}</div><button class="btn btn-plain btn-block" onclick="addOption('${esc(q.id)}')">＋ 新增客製化／加購項目</button><p class="tiny muted">例如加飯、加肉、加蛋、少冰。各項目可單獨設定價格及最多數量；免費項目可填 0 元。</p></div>`;
   } else if(['single','multi','dropdown'].includes(q.type)){
     extra=`<div class="field"><label>選項設定（價格可填 0）</label><div class="qe-options">${(q.options||[]).map(o=>optionEditorHtml(o,false)).join('')}</div><button class="btn btn-plain btn-block" onclick="addOption('${esc(q.id)}')">＋ 新增選項</button><p class="tiny muted">價格用於需要計價的選項；一般調查保持 0 即可。</p></div>`;
   }
-  return `<div class="question-editor" data-qid="${esc(q.id)}" data-index="${index}" data-item-mode="${mode}"><div class="editor-head"><strong>第 ${index+1} 題</strong><button class="mini-btn" style="padding:7px 10px" onclick="removeQuestion('${esc(q.id)}')">刪除</button></div><div class="field"><label>${q.type==='items'?'主商品名稱':'題目名稱'}</label><input class="input qe-label" maxlength="160" value="${esc(q.label)}" oninput="syncProductCustomizationSourceLabels()" placeholder="${q.type==='items'?'例如：香煎雞腿便當':'請輸入題目'}"></div><div class="editor-grid"><div class="field"><label>題目類型</label><select class="select qe-type" onchange="changeQuestionType('${esc(q.id)}',this.value)">${typeOptions.map(x=>`<option value="${x[0]}" ${q.type===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div><div class="field"><label>填寫規則</label><label class="checkline" style="padding:12px 0"><input class="qe-required" type="checkbox" ${q.required?'checked':''}> 必填</label></div></div>${extra}</div>`;
+  return `<div class="question-editor" data-qid="${esc(q.id)}" data-index="${index}" data-item-mode="${mode}"><div class="editor-head"><strong>第 ${index+1} 題</strong><button class="mini-btn" style="padding:7px 10px" onclick="removeQuestion('${esc(q.id)}')">刪除</button></div>${categoryControl}<div class="field"><label>${q.type==='items'?'主商品名稱':'題目名稱'}</label><input class="input qe-label" maxlength="160" value="${esc(q.label)}" oninput="syncProductCustomizationSourceLabels()" placeholder="${q.type==='items'?'例如：香煎雞腿便當':'請輸入題目'}"></div><div class="editor-grid"><div class="field"><label>題目類型</label><select class="select qe-type" onchange="changeQuestionType('${esc(q.id)}',this.value)">${typeOptions.map(x=>`<option value="${x[0]}" ${q.type===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div><div class="field"><label>填寫規則</label><label class="checkline" style="padding:12px 0"><input class="qe-required" type="checkbox" ${q.required?'checked':''}> 必填</label></div></div>${extra}</div>`;
 }
 function optionEditorHtml(o,isCustom=false,isProductOption=false){
   if(isCustom)return `<div class="option-editor custom-option-editor" data-option-id="${esc(o.id)}"><input class="qe-option-label" maxlength="120" value="${esc(o.label)}" placeholder="客製化名稱"><input class="qe-option-price" type="number" min="0" step="any" value="${Number(o.price||0)}" placeholder="單價（元）"><input class="qe-option-maxqty" type="number" min="1" max="99" value="${Number(o.maxQty||10)}" placeholder="上限"><button class="mini-btn" onclick="this.parentNode.remove()">×</button></div>`;
@@ -1568,7 +1570,7 @@ async function deleteSurvey(id){
   catch(err){toast('刪除失敗：'+err.message)}finally{setBusy(false)}
 }
 
-async function viewResponses(id){setBusy(true);try{const r=await api('getAdminSurvey',state.token,id);state.adminSurvey=r.survey;state.adminResponses=r.responses;state.adminShopSummary=r.shopSummary||null;state.adminOptionStats=r.optionStats||null;pushAppView({type:'responses',survey:r.survey,responses:r.responses,shopSummary:state.adminShopSummary,optionStats:state.adminOptionStats});state.adminTab='responses';renderResponses()}catch(err){toast(err.message)}finally{setBusy(false)}}
+async function viewResponses(id){setBusy(true);try{const r=await api('getAdminSurvey',state.token,id);state.adminSurvey=Object.assign({},r.survey,{resultSheetUrl:r.resultSheetUrl||'',resultSheetName:r.resultSheetName||''});state.adminResponses=r.responses;state.adminShopSummary=r.shopSummary||null;state.adminOptionStats=r.optionStats||null;pushAppView({type:'responses',survey:state.adminSurvey,responses:r.responses,shopSummary:state.adminShopSummary,optionStats:state.adminOptionStats});state.adminTab='responses';renderResponses();if(r.resultSheetWarning)toast('問卷回覆已正常讀取，但「店家+個別」工作表建立／更新失敗：'+r.resultSheetWarning)}catch(err){toast(err.message)}finally{setBusy(false)}}
 function responseAnswersObject(response){
   let answers=response&&response.answers;
   if(typeof answers==='string'){try{answers=JSON.parse(answers)}catch(e){answers={}}}
@@ -1622,7 +1624,7 @@ function buildShopOrderSummary(s, list) {
     (q.options||[]).forEach(op=>{
       const qty=Number(totals[op.id]||0);if(qty>0){
         const price=Number(op.price||0);
-        rows.push({kind,name:q.label,option:op.label,price,qty,amount:price*qty});
+        rows.push({kind,category:q.category||'',name:q.label,option:op.label,price,qty,amount:price*qty});
       }
     });
   };
@@ -1654,7 +1656,7 @@ function buildShopOrderSummary(s, list) {
           }
         });
         const basePrice=Number(q.basePrice||0);
-        if(productQty>0)rows.push({kind:'主商品',name:q.label,option:'',price:basePrice,qty:productQty,amount:basePrice*productQty});
+        if(productQty>0)rows.push({kind:'主商品',category:q.category||'',name:q.label,option:'',price:basePrice,qty:productQty,amount:basePrice*productQty});
         appendOptionTotals(q,customTotals,'客製化／加購');
         appendOptionTotals(q,legacyItemTotals,'歷史商品項目');
       }else{
@@ -1669,7 +1671,7 @@ function buildShopOrderSummary(s, list) {
         const op=findQuestionOption(q,value);if(op)totals[op.id]=(totals[op.id]||0)+1;
       }));
       (q.options||[]).filter(op=>Number(op.price||0)>0).forEach(op=>{
-        const qty=Number(totals[op.id]||0);if(qty>0){const price=Number(op.price||0);rows.push({kind:'計價選項',name:q.label,option:op.label,price,qty,amount:price*qty});}
+        const qty=Number(totals[op.id]||0);if(qty>0){const price=Number(op.price||0);rows.push({kind:'計價選項',category:'',name:q.label,option:op.label,price,qty,amount:price*qty});}
       });
     }
   });
@@ -1690,7 +1692,7 @@ function buildGeneralOptionStats(s,list,serverStats){
 }
 function renderShopOrderSummaryHtml(summary){
   if(!summary.rows.length)return `<div class="notice">目前沒有商品或計價選項的訂購明細。<br>全部回覆總金額：<b>${money(summary.total)}</b></div>`;
-  return `<div class="shop-summary-wrap"><table class="shop-summary"><thead><tr><th>類型</th><th>商品名稱／題目</th><th>客製化／選項</th><th>單價</th><th>訂購數量</th><th>金額</th></tr></thead><tbody>${summary.rows.map(r=>`<tr><td>${esc(r.kind)}</td><td>${esc(r.name)}</td><td>${esc(r.option)}</td><td>${money(r.price)}</td><td>${r.qty}</td><td class="money-cell">${money(r.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">全部回覆總金額</td><td class="money-cell">${money(summary.total)}</td></tr></tfoot></table></div>`;
+  return `<div class="shop-summary-wrap"><table class="shop-summary"><thead><tr><th>類型</th><th>分類</th><th>商品名稱／題目</th><th>客製化／選項</th><th>單價</th><th>訂購數量</th><th>金額</th></tr></thead><tbody>${summary.rows.map(r=>`<tr><td>${esc(r.kind)}</td><td>${esc(r.category||'')}</td><td>${esc(r.name)}</td><td>${esc(r.option)}</td><td>${money(r.price)}</td><td>${r.qty}</td><td class="money-cell">${money(r.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="6">全部回覆總金額</td><td class="money-cell">${money(summary.total)}</td></tr></tfoot></table></div>`;
 }
 function renderResponses(){
   const s=state.adminSurvey,list=state.adminResponses||[];const total=list.reduce((n,r)=>n+Number(r.amount||0),0);
@@ -1702,11 +1704,11 @@ function renderResponses(){
     if(Array.isArray(state.adminShopSummary)){
       const raw=state.adminShopSummary;
       const totalRow=[...raw].reverse().find(r=>Array.isArray(r)&&String(r[4]||'')==='總金額');
-      shopSummary={rows:raw.filter(r=>Array.isArray(r)&&String(r[0]||'').trim()).map(r=>({kind:r[0],name:r[1]||'',option:r[2]||'',price:Number(r[3]||0),qty:Number(r[4]||0),amount:Number(r[5]||0)})),total:totalRow?Number(totalRow[5]||0):list.reduce((n,r)=>n+Number(r.amount||0),0)};
+      shopSummary={rows:raw.filter(r=>Array.isArray(r)&&String(r[0]||'').trim()).map(r=>({kind:r[0],name:r[1]||'',option:r[2]||'',price:Number(r[3]||0),qty:Number(r[4]||0),amount:Number(r[5]||0),category:r[6]||''})),total:totalRow?Number(totalRow[5]||0):list.reduce((n,r)=>n+Number(r.amount||0),0)};
     }else if(Array.isArray(state.adminShopSummary.rows)){shopSummary=state.adminShopSummary;}
   }
   const generalStatsCard=hasGeneralOptionQuestions?`<div class="card"><h3>一般選項統計</h3>${stats||'<div class="muted small">目前尚無一般選項作答。</div>'}</div>`:'';
-  $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero"><h2>${esc(s.title)}</h2><p>問卷回覆及統計資料</p></section><div class="card"><div class="stat-grid"><div class="stat"><b>${list.length}</b><span>回覆筆數</span></div><div class="stat"><b>${money(total)}</b><span>金額合計</span></div><div class="stat"><b>${s.status==='開放中'?'開放中':s.status==='已結束'?'已結束':'未開放'}</b><span>問卷狀態</span></div></div><button class="btn btn-green btn-block" style="margin-top:12px" onclick="exportSurveyExcel('${esc(s.id)}')">下載 Excel（個別回覆＋店家統整）</button></div><div class="card"><h3>店家下單統整（商品數量、客製化及金額）</h3>${renderShopOrderSummaryHtml(shopSummary)}</div>${generalStatsCard}<div class="card"><h3>個別回覆</h3>${list.length?list.map(r=>`<div class="order-card"><div class="order-top"><b>${esc(r.name)}（電話末四碼 ${esc(r.phoneLast4)}）</b><span class="amount">${money(r.amount)}</span></div><div class="tiny muted">${esc(dateText(r.submittedAt))} ・ ${esc(r.responseId)}</div>${renderFilledAnswersHtml(s,r.answers)}<button class="btn btn-secondary btn-block" style="margin-top:10px" onclick="adminEditResponse('${esc(r.responseId)}')">管理者修改這筆回覆</button></div>`).join(''):'<div class="notice">目前沒有回覆。</div>'}</div>`;
+  $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero"><h2>${esc(s.title)}</h2><p>問卷回覆及統計資料</p></section><div class="card"><div class="stat-grid"><div class="stat"><b>${list.length}</b><span>回覆筆數</span></div><div class="stat"><b>${money(total)}</b><span>金額合計</span></div><div class="stat"><b>${s.status==='開放中'?'開放中':s.status==='已結束'?'已結束':'未開放'}</b><span>問卷狀態</span></div></div><a class="btn btn-green btn-block" style="margin-top:12px;text-decoration:none;text-align:center" href="${esc(s.resultSheetUrl||'#')}" target="_blank" rel="noopener noreferrer">開啟問卷結果試算表</a></div><div class="card"><h3>店家下單統整（商品數量、客製化及金額）</h3>${renderShopOrderSummaryHtml(shopSummary)}</div>${generalStatsCard}<div class="card"><h3>個別回覆</h3>${list.length?list.map(r=>`<div class="order-card"><div class="order-top"><b>${esc(r.name)}（電話末四碼 ${esc(r.phoneLast4)}）</b><span class="amount">${money(r.amount)}</span></div><div class="tiny muted">${esc(dateText(r.submittedAt))} ・ ${esc(r.responseId)}</div>${renderFilledAnswersHtml(s,r.answers)}<button class="btn btn-secondary btn-block" style="margin-top:10px" onclick="adminEditResponse('${esc(r.responseId)}')">管理者修改這筆回覆</button></div>`).join(''):'<div class="notice">目前沒有回覆。</div>'}</div>`;
 }
 function adminEditResponse(responseId){const r=state.adminResponses.find(x=>x.responseId===responseId);if(!r)return;const s=state.adminSurvey;showModal(`<h3>管理者修改回覆</h3><p class="small muted">${esc(r.name)} ・ ${esc(responseId)}</p><div id="adminQuestionForm">${renderSurveyQuestionGroups(s.questions||[],r.answers)}</div><div class="btn-row"><button class="btn btn-primary" onclick="saveAdminResponse('${esc(responseId)}')">儲存</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);const root=$('adminQuestionForm');root.querySelectorAll('.question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateQuestionFoldSummaries(root);root.addEventListener('change',()=>{root.querySelectorAll('.question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateQuestionFoldSummaries(root)});root.addEventListener('input',()=>updateQuestionFoldSummaries(root))}
 async function saveAdminResponse(id){const answers=collectAnswersFrom('#adminQuestionForm');setBusy(true);try{const r=await api('adminUpdateResponse',state.token,state.adminSurvey.id,id,answers);toast(r.message);closeModal();await viewResponses(state.adminSurvey.id)}catch(err){toast(err.message)}finally{setBusy(false)}}
