@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFC928">
-  <meta name="jq-pwa-version" content="10.41.1">
+  <meta name="jq-pwa-version" content="10.41.2">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="真好點">
@@ -279,7 +279,7 @@
   </div>
 <script>
 'use strict';
-/* v10.41.1：問卷顯示排序沿用；專屬草稿更新不再以 updatedAt 阻擋。 */
+/* v10.41.2：草稿管理顯示套用狀態，依上次成功套用的內容指紋辨識後續修改。 */
 /* 部署完成後，將 GAS /exec 網址貼在下方，然後更新 GitHub Pages 的 index.html。 */
 const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxw-JED9O-aW_x39VIOZJYeTb4Ou57eito80nsnYcqR3YM4FMQH49XMa3lbTjALbg9klA/exec';
 const CHANNEL = 'JINORDER_SURVEY_RPC_V1';
@@ -536,7 +536,7 @@ function registerCloudFailure(method,args,message){
   state.cloudReadOnlyMode=true;
   state.cloudFailureDismissed=false;
   state.cloudFailureVersion=(Number(state.cloudFailureVersion)||0)+1;
-  state.lastCloudFailure={method:String(method||''),category:category.code,title:friendlySystemText(category.title),action:friendlySystemText(category.action),message:friendlySystemText(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.41.1',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
+  state.lastCloudFailure={method:String(method||''),category:category.code,title:friendlySystemText(category.title),action:friendlySystemText(category.action),message:friendlySystemText(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.41.2',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
   renderCloudFailurePanel();
   setStatus('系統資料狀態尚未確認，已啟用唯讀保護',false);
 }
@@ -1474,7 +1474,8 @@ function renderSheetDraftManager(data,options={}){
     const backup=!!d.archived||d.mode==='BACKUP'||d.status==='ARCHIVED';
     const modeLabel=backup?'備份／歷史草稿':(d.mode==='EDIT'?'問卷專屬草稿':'新問卷草稿');
     const orphaned=!!d.orphaned||(Array.isArray(d.missingSheets)&&d.missingSheets.length>0);
-    const statusLabel=orphaned?'工作表不完整':backup?'已保留備份':(d.status==='IMPORTED_NEW'?'已匯入建立':(d.mode==='EDIT'?'專屬草稿・尚未更新':'新問卷草稿・尚未匯入'));
+    const statusLabel=orphaned?'工作表不完整':backup?'已保留備份':(d.status==='IMPORTED_NEW'?'已套用':(d.mode==='EDIT'?(d.applicationState||'尚未套用'):'尚未套用'));
+    const statusClass=orphaned||backup?'closed':statusLabel==='已套用'?'':'draft';
     const importLabel=d.mode==='EDIT'?'檢查並更新問卷':'匯入建立問卷';
     const unavailable=d.importable===false?'disabled':'';
     const importNote=d.emptyQuestions?'<br><span class="tiny muted">尚未完成第一題；請在同一列填妥題型及題目名稱後，才能匯入／更新。</span>':'';
@@ -1484,12 +1485,12 @@ function renderSheetDraftManager(data,options={}){
     const linked=d.linkedSurveyTitle?`<br>所屬問卷：${esc(d.linkedSurveyTitle)}（${esc(d.linkedSurveyId||'')}）`:'';
     const actions=backup?`<button class="btn btn-secondary" ${disabled||orphaned?'disabled':''} onclick="applyDraftToSelectedSurveyUi('${esc(d.draftId)}')">套用至既有問卷</button>`:`<button class="btn btn-primary" ${disabled||unavailable||orphaned||d.status==='IMPORTED_NEW'?'disabled':''} onclick="importSpreadsheetSurveyDraft('${esc(d.draftId)}')">${importLabel}</button><button class="btn btn-secondary" ${disabled||orphaned?'disabled':''} onclick="applyDraftToSelectedSurveyUi('${esc(d.draftId)}')">套用至既有問卷</button>`;
     const recovery=orphaned?`<button class="btn btn-secondary" ${disabled?'disabled':''} onclick="recoverSpreadsheetSurveyDraftUi('${esc(d.draftId)}')">修復缺少工作表</button>`:'';
-    return `<div class="survey-card draft-survey-card"><div class="draft-survey-head"><div class="draft-survey-title"><h3>${esc(d.title||d.name||'未命名草稿')}</h3><div class="tiny muted draft-survey-mode">${esc(modeLabel)}</div></div><div class="draft-survey-status"><span class="badge ${orphaned?'closed':backup?'closed':'draft'}">${esc(statusLabel)}</span></div></div><div class="survey-meta">草稿 ID：${esc(d.draftId)}${linked}<br>題目工作表：${esc(d.mainSheetName||'不存在')}<br>客製化工作表：${esc(d.customSheetName||'不存在')}${warning}${importNote}<br>最後編輯：${esc(dateText(d.updatedAt||d.createdAt))}</div>${!backup?`<button class="btn btn-secondary btn-block draft-batch-button" ${disabled||orphaned||d.status==='IMPORTED_NEW'?'disabled':''} onclick="batchAddProductQuestionsUi('${esc(d.draftId)}')">＋ 批次新增商品題目</button>`:''}<div class="draft-card-actions">${mainLink}${customLink}${actions}${recovery}<button class="btn btn-danger" ${disabled} onclick="deleteSpreadsheetSurveyDraftUi('${esc(d.draftId)}')">${orphaned?'清除幽靈草稿':'刪除草稿'}</button></div></div>`;
+    return `<div class="survey-card draft-survey-card"><div class="draft-survey-head"><div class="draft-survey-title"><h3>${esc(d.title||d.name||'未命名草稿')}</h3><div class="tiny muted draft-survey-mode">${esc(modeLabel)}</div></div><div class="draft-survey-status"><span class="badge ${statusClass}">${esc(statusLabel)}</span></div></div><div class="survey-meta">草稿 ID：${esc(d.draftId)}${linked}<br>題目工作表：${esc(d.mainSheetName||'不存在')}<br>客製化工作表：${esc(d.customSheetName||'不存在')}${warning}${importNote}<br>最後編輯：${esc(dateText(d.updatedAt||d.createdAt))}</div>${!backup?`<button class="btn btn-secondary btn-block draft-batch-button" ${disabled||orphaned||d.status==='IMPORTED_NEW'?'disabled':''} onclick="batchAddProductQuestionsUi('${esc(d.draftId)}')">＋ 批次新增商品題目</button>`:''}<div class="draft-card-actions">${mainLink}${customLink}${actions}${recovery}<button class="btn btn-danger" ${disabled} onclick="deleteSpreadsheetSurveyDraftUi('${esc(d.draftId)}')">${orphaned?'清除幽靈草稿':'刪除草稿'}</button></div></div>`;
   }).join(''):(loading?'<div class="notice">正在從系統讀取草稿清單……</div>':'<div class="notice">目前沒有試算表草稿。按上方「新增問卷草稿」，即可開始設計第一份。</div>');
   const migrationWarnings=Array.isArray(data&&data.migrationWarnings)?data.migrationWarnings:[];
   const migrationNotice=migrationWarnings.length?`<div class="notice" style="margin-bottom:12px;white-space:pre-wrap"><b>部分舊草稿格式未能自動升級：</b>\n${esc(migrationWarnings.join('\n'))}\n原有工作表及資料均保留，請先檢查相關草稿。</div>`:'';
   const syncLine=options.error?`<div class="notice error" style="margin-bottom:12px;white-space:pre-wrap">${esc(options.error)}<div class="btn-row" style="margin-top:9px"><button class="btn btn-secondary" onclick="openSheetDraftManager()">重新讀取</button><button class="btn btn-secondary" onclick="useCachedDataAfterCloudFailure()">使用上次資料</button><button class="btn btn-plain" onclick="repairSpreadsheetDraftsUi()">檢查及修復草稿</button><button class="btn btn-plain" onclick="copyCloudFailureDetails()">複製錯誤資訊</button></div></div>`:loading?`<div class="draft-sync-line"><span class="draft-sync-dot"></span>${options.fromCache?'已先顯示上次清單，正在背景確認系統最新資料狀態；確認完成後即可操作。':'正在連線至問卷系統，讀取草稿清單……'}</div>`:migrationNotice;
-  showModal(`<h3>試算表草稿管理</h3><p class="small muted">每份正式問卷都有自己的主要草稿。要重複使用題目設計，請複製草稿；套用到既有問卷時，原草稿會先保留為備份。</p>${spreadsheetDraftCreateActionsHtml(disableActions)}${syncLine}<div style="margin-top:12px">${cards}</div><div class="notice" style="margin-top:12px"><b>使用方式：</b><br>① 新問卷可建立空白草稿、複製既有草稿，或在程式內設計。<br>② 新問卷匯入後，這份草稿就成為該問卷的專屬草稿。<br>③ 修改既有問卷：編輯自己的專屬草稿，再檢查並更新。<br>④ 套用其他草稿時，系統會備份原草稿，複製來源內容建立新的專屬草稿；正式問卷不會立即更新。<br>⑤ 若工作表被直接刪除，可補建空白表或從正式問卷重建。</div><button class="btn btn-plain btn-block" style="margin-top:10px" onclick="closeModal()">完成</button>`);
+  showModal(`<h3>試算表草稿管理</h3><p class="small muted">每份正式問卷都有自己的主要草稿。要重複使用題目設計，請複製草稿；套用到既有問卷時，原草稿會先保留為備份。</p>${spreadsheetDraftCreateActionsHtml(disableActions)}${syncLine}<div style="margin-top:12px">${cards}</div><div class="notice" style="margin-top:12px"><b>草稿狀態：</b>「尚未套用」代表這份草稿尚未套用到正式問卷；「已套用」代表目前內容與上次成功套用時相同；「尚有修改未套用」代表套用後又修改了試算表內容。<br><br><b>使用方式：</b><br>① 新問卷可建立空白草稿、複製既有草稿，或在程式內設計。<br>② 新問卷匯入後，這份草稿就成為該問卷的專屬草稿。<br>③ 修改既有問卷：編輯自己的專屬草稿，再檢查並更新。<br>④ 套用其他草稿時，系統會備份原草稿，複製來源內容建立新的專屬草稿；正式問卷不會立即更新。<br>⑤ 若工作表被直接刪除，可補建空白表或從正式問卷重建。</div><button class="btn btn-plain btn-block" style="margin-top:10px" onclick="closeModal()">完成</button>`);
 }
 
 async function batchAddProductQuestionsUi(draftId){
