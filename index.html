@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFC928">
-  <meta name="jq-pwa-version" content="10.41.0">
+  <meta name="jq-pwa-version" content="10.41.1">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="真好點">
@@ -279,7 +279,7 @@
   </div>
 <script>
 'use strict';
-/* v10.41.0：問卷顯示編號依管理者排序自動更新，內部 ID 保持不變。 */
+/* v10.41.1：問卷顯示排序沿用；專屬草稿更新不再以 updatedAt 阻擋。 */
 /* 部署完成後，將 GAS /exec 網址貼在下方，然後更新 GitHub Pages 的 index.html。 */
 const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxw-JED9O-aW_x39VIOZJYeTb4Ou57eito80nsnYcqR3YM4FMQH49XMa3lbTjALbg9klA/exec';
 const CHANNEL = 'JINORDER_SURVEY_RPC_V1';
@@ -536,7 +536,7 @@ function registerCloudFailure(method,args,message){
   state.cloudReadOnlyMode=true;
   state.cloudFailureDismissed=false;
   state.cloudFailureVersion=(Number(state.cloudFailureVersion)||0)+1;
-  state.lastCloudFailure={method:String(method||''),category:category.code,title:friendlySystemText(category.title),action:friendlySystemText(category.action),message:friendlySystemText(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.41.0',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
+  state.lastCloudFailure={method:String(method||''),category:category.code,title:friendlySystemText(category.title),action:friendlySystemText(category.action),message:friendlySystemText(message||'未提供錯誤內容'),occurredAt:new Date().toISOString(),appVersion:'10.41.1',bridgeReady:!!(state.bridgeReady&&state.bridgePort),online:typeof navigator!=='undefined'?navigator.onLine:null,argCount:Array.isArray(args)?args.length:0};
   renderCloudFailurePanel();
   setStatus('系統資料狀態尚未確認，已啟用唯讀保護',false);
 }
