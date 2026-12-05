@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#FFC928">
-  <meta name="jq-pwa-version" content="10.41.2">
+  <meta name="jq-pwa-version" content="10.41.3">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="真好點">
@@ -310,30 +310,19 @@ function writeCachedPublicData(data){
 }
 const initialPublicCache=readCachedPublicData();
 function readRememberedIdentity(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY)||'null');
-    if(!saved||typeof saved!=='object')return null;
-    return {name:String(saved.name||''),phone:String(saved.phone||''),email:String(saved.email||'')};
-  }catch(e){return null}
+  try{const saved=JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY)||'null');if(!saved||typeof saved!=='object')return null;const clean={name:String(saved.name||''),phone:String(saved.phone||'')};localStorage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(clean));return clean;}catch(e){return null}
 }
 function rememberIdentity(profile){
-  const previous=state.identity||{name:'',phone:'',email:''};
-  const next={
-    name:profile&&profile.name!==undefined?String(profile.name):String(previous.name||''),
-    phone:profile&&profile.phone!==undefined?String(profile.phone):String(previous.phone||''),
-    email:profile&&profile.email!==undefined?String(profile.email):String(previous.email||'')
-  };
+  const previous=state.identity||{name:'',phone:''};
+  const next={name:profile&&profile.name!==undefined?String(profile.name):String(previous.name||''),phone:profile&&profile.phone!==undefined?String(profile.phone):String(previous.phone||'')};
   state.identity=next;
-  try{
-    if(next.name||next.phone||next.email)localStorage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(next));
-    else localStorage.removeItem(PROFILE_STORAGE_KEY);
-  }catch(e){/* 無痕模式或瀏覽器停用儲存空間時，仍可正常填寫問卷。 */}
+  try{if(next.name||next.phone)localStorage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(next));else localStorage.removeItem(PROFILE_STORAGE_KEY);}catch(e){}
   return next;
 }
 const rememberedAdminToken=readRememberedAdminToken();
 const state = {
   publicData:initialPublicCache, surveys:initialPublicCache?initialPublicCache.surveys:[], hasLoadedPublic:false, cloudUnavailable:false, cloudMessage:'', admin:!!rememberedAdminToken, token:rememberedAdminToken, adminTab:'surveys',
-  activeSurvey:null, editingResponse:null, identity:readRememberedIdentity(), identityCredential:null, emailVerification:null, lookupSurveyId:'', lookupIdentityProfile:null, adminQuestionStats:null,
+  activeSurvey:null, editingResponse:null, identity:readRememberedIdentity(), identityCredential:null, lookupSurveyId:'', lookupIdentityProfile:null, adminQuestionStats:null,
   adminOverview:null, adminSurvey:null, adminResponses:[], editSurveyId:'', questionEditorCollapsed:{},
   logoClicks:0, logoTimer:null, bridgeReady:false, bridgePort:null, bridgePending:new Map(), bridgeNonce:'', requestNo:0,
   cloudReadOnlyMode:false, lastCloudFailure:null, cloudFailureDismissed:false, cloudFailureVersion:0
@@ -393,7 +382,7 @@ const money = n => '$' + Number(n || 0).toLocaleString('zh-TW',{maximumFractionD
 const dateText = value => { if(!value)return ''; const d=new Date(value); return isNaN(d.getTime())?String(value):d.toLocaleString('zh-TW',{hour12:false}); };
 function toast(message,options={}){const el=$('toast');if(!el)return;const text=friendlySystemText(message||'');const type=options.type||(/失敗|錯誤|無法|逾時|不正確|不存在|不能|超過|未能/.test(text)?'error':(/提醒|注意|尚未|請先|需要/.test(text)?'warning':(/成功|完成|已建立|已儲存|已更新|已複製|已刪除/.test(text)?'success':'info')));const duration=Number(options.duration)||({success:2600,info:3600,warning:6500,error:8500}[type]||3600);el.textContent=text;el.className='toast toast-'+type;el.setAttribute('role',type==='error'?'alert':'status');el.setAttribute('aria-live',type==='error'?'assertive':'polite');clearTimeout(toast._timer);toast._timer=setTimeout(()=>el.classList.add('hidden'),duration);el.onclick=()=>{clearTimeout(toast._timer);el.classList.add('hidden')}}
 const CLOUD_ACTIVITY_LABELS={
-  getPublicData:'正在讀取公開問卷清單…',getPublicSurvey:'正在讀取問卷內容…',submitResponse:'正在送出問卷回覆…',editMyResponse:'正在儲存回覆修改…',lookupMyResponse:'正在查詢你的歷史回覆…',
+  getPublicData:'正在讀取公開問卷清單…',getPublicSurvey:'正在讀取問卷內容…',submitResponse:'正在送出問卷回覆…',editMyResponse:'正在儲存回覆修改…',lookupMyResponse:'正在查詢你的歷史回覆…',changeMyResponsePassword:'正在更新六位數密碼…',resetMyResponsePassword:'正在核對電話並重設密碼…',adminResetResponsePassword:'正在協助重設填寫者密碼…',
   reorderSurveys:'正在儲存問卷排序…',loginAdmin:'正在驗證管理者登入…',logoutAdmin:'正在安全結束管理者登入…',getAdminOverview:'正在讀取管理中心資料…',getAdminSurvey:'正在讀取問卷回覆及統計…',saveSurvey:'正在儲存問卷設定…',createSurvey:'正在建立新問卷及專屬資料…',setSurveyStatus:'正在更新問卷開放狀態…',copySurvey:'正在複製問卷並建立專屬資料…',deleteSurvey:'正在備份並移除這份問卷…',
   listSpreadsheetSurveyDrafts:'正在讀取試算表草稿清單…',inspectAndRepairSpreadsheetDrafts:'正在檢查草稿並修復索引及題號／商品序號公式…',createSpreadsheetSurveyDraft:'正在建立草稿及兩張設計工作表…',copySpreadsheetSurveyDraft:'正在複製草稿並建立新問卷專屬工作表…',applySpreadsheetDraftToSurvey:'正在保留舊草稿並套用到既有問卷…',recoverSpreadsheetSurveyDraft:'正在修復草稿工作表…',loadSurveyToSpreadsheetDraft:'正在複製既有問卷到專屬修改草稿…',previewSurveySheetImport:'正在讀取試算表並檢查題目…',importSurveyFromSheet:'正在備份並匯入／更新問卷…',deleteSpreadsheetSurveyDraft:'正在刪除所選草稿工作表…',
   listBackups:'正在讀取系統備份清單…',listBackupJobs:'正在讀取備份／還原工作進度…',previewBackup:'正在讀取備份內容…',restoreBackup:'正在建立可續傳的還原工作…',processRestoreJob:'正在分批還原問卷資料…',cancelRestoreJob:'正在取消還原工作…',backupNow:'正在建立完整備份工作…',processBackupJob:'正在分批建立完整備份…',cancelBackupJob:'正在取消備份工作…',saveBackupSettings:'正在儲存備份設定…',changeAdminPassword:'正在更新管理者密碼…',exportSurveyXlsx:'正在讀取這份問卷的專屬試算表並產生 Excel…',adminUpdateResponse:'正在儲存管理者修改的回覆…'
@@ -515,7 +504,7 @@ function handleBridgePortMessage(event){
 }
 const CLOUD_AUTH_APIS=new Set(['loginAdmin','logoutAdmin']);
 const CLOUD_READ_APIS=new Set(['getPublicData','getPublicSurvey','getAdminOverview','getAdminSurvey','lookupMyResponse','listSpreadsheetSurveyDrafts','getSurveyDesignTemplate','listBackups','listBackupJobs','previewBackup','previewSurveySheetImport','findSpreadsheetSurveyDraftForSurvey']);
-const CLOUD_WRITE_APIS=new Set(['submitResponse','editMyResponse','deleteMyResponse','createSurvey','copySurvey','deleteSurvey','saveSurvey','setSurveyStatus','adminUpdateResponse','changeAdminPassword','saveBackupSettings','backupNow','processBackupJob','cancelBackupJob','restoreBackup','processRestoreJob','cancelRestoreJob','exportSurveyXlsx','createSpreadsheetSurveyDraft','copySpreadsheetSurveyDraft','applySpreadsheetDraftToSurvey','recoverSpreadsheetSurveyDraft','batchAddProductQuestions','loadSurveyToSpreadsheetDraft','deleteSpreadsheetSurveyDraft','loadSurveyIntoDesignTemplate','resetSurveyDesignTemplate','importSurveyFromSheet','inspectAndRepairSpreadsheetDrafts']);
+const CLOUD_WRITE_APIS=new Set(['submitResponse','editMyResponse','deleteMyResponse','changeMyResponsePassword','resetMyResponsePassword','adminResetResponsePassword','createSurvey','copySurvey','deleteSurvey','saveSurvey','setSurveyStatus','adminUpdateResponse','changeAdminPassword','saveBackupSettings','backupNow','processBackupJob','cancelBackupJob','restoreBackup','processRestoreJob','cancelRestoreJob','exportSurveyXlsx','createSpreadsheetSurveyDraft','copySpreadsheetSurveyDraft','applySpreadsheetDraftToSurvey','recoverSpreadsheetSurveyDraft','batchAddProductQuestions','loadSurveyToSpreadsheetDraft','deleteSpreadsheetSurveyDraft','loadSurveyIntoDesignTemplate','resetSurveyDesignTemplate','importSurveyFromSheet','inspectAndRepairSpreadsheetDrafts']);
 function classifyCloudFailure(method,message){
   const m=String(message||'');
   if(/\[JQ_CODE:LOCK_BUSY\]|執行鎖|鎖定.*逾時|正在處理另一項/.test(m))return {code:'LOCK_BUSY',title:'問卷系統目前正在處理其他作業',action:'等待目前作業完成後重新嘗試'};
@@ -918,20 +907,15 @@ function renderSurveyForm(initialAnswers){
   $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero survey-form-hero"><h2>${esc(s.displayNo||'')}｜${esc(s.title)}</h2><p>${esc(s.description||'請依照題目填寫資料。')}</p></section>
     ${renderPublicSummaryStats(s,'目前公開摘要')}
     ${s.status!=='開放中'?'<div class="notice">這份問卷已結束，只能查詢自己的回覆。</div>':''}
-    <section class="card"><h3>填寫者資料</h3><div class="form-grid"><div class="field"><label>姓名<span class="required">必填</span></label><input id="profileName" class="input" maxlength="60" value="${esc(profile.name||'')}" placeholder="請輸入姓名"></div><div class="field"><label>手機／聯絡電話<span class="optional">選填</span></label><input id="profilePhone" class="input" inputmode="tel" maxlength="20" value="${esc(profile.phone||'')}" placeholder="不提供可留白"></div></div><div class="field"><label>電子郵件<span class="optional">選填</span></label><div class="profile-inline-row"><input id="profileEmail" class="input" type="email" maxlength="254" autocomplete="email" value="${esc(profile.email||'')}" placeholder="請輸入 Email"><button class="btn btn-secondary" id="sendEmailCode" type="button" onclick="sendEmailVerificationUi()">寄送認證碼</button></div><div id="emailVerificationPanel" class="identity-verify-panel ${state.emailVerification&&state.emailVerification.email===String(profile.email||'').trim().toLowerCase()&&!state.emailVerification.token?'':'hidden'}"><label for="profileEmailCode">Email 六位數認證碼</label><div class="profile-inline-row"><input id="profileEmailCode" class="input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="輸入信件中的六位數"><button class="btn btn-primary" type="button" onclick="verifyEmailVerificationUi()">確認驗證</button></div></div><div id="emailVerificationStatus" class="identity-verify-status ${state.emailVerification&&state.emailVerification.token&&state.emailVerification.email===String(profile.email||'').trim().toLowerCase()?'success':''}">${state.emailVerification&&state.emailVerification.token&&state.emailVerification.email===String(profile.email||'').trim().toLowerCase()?'✓ Email 已完成認證':''}</div></div><p class="tiny muted">姓名必填，手機及 Email 可擇一提供，也可以兩者都填。填寫 Email 必須先完成認證；若兩者都不提供，送出時可自行設定六位數身份修改碼。</p></section>
+    <section class="card"><h3>填寫者資料</h3><div class="form-grid"><div class="field"><label>姓名<span class="required">必填</span></label><input id="profileName" class="input" maxlength="60" value="${esc(profile.name||'')}" placeholder="請輸入姓名"></div><div class="field"><label>手機／聯絡電話<span class="optional">選填</span></label><input id="profilePhone" class="input" inputmode="tel" maxlength="20" value="${esc(profile.phone||'')}" placeholder="不提供可留白"></div></div><p class="tiny muted">姓名必填，電話選填。送出時需設定六位數密碼，日後以姓名及密碼查詢、修改或刪除回覆；若忘記密碼，可用原電話重新設定，未留電話者請聯絡管理者。</p></section>
     <section class="card"><h3>問卷內容</h3><div id="questionForm">${renderSurveyQuestionGroups(s.questions||[],initialAnswers)}</div><div class="total-box"><span>本次金額（如有價格題目）</span><strong id="liveTotal">$0</strong></div>
       ${s.status==='開放中'?`<button class="btn btn-primary btn-block" onclick="submitCurrentSurvey()">${editing?'儲存修改':'確認並送出'}</button>`:''}
       <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="openLookup('${esc(s.id)}')">查詢我的回覆</button>
     </section>`;
-  // 姓名、手機及 Email 在輸入時保存到本機；Email 驗證憑證不寫入本機。
-  const saveProfileFields=()=>rememberIdentity({name:$('profileName')?.value||'',phone:$('profilePhone')?.value||'',email:$('profileEmail')?.value||''});
+  // 姓名及電話只保存在本機，六位數密碼不保存到瀏覽器。
+  const saveProfileFields=()=>rememberIdentity({name:$('profileName')?.value||'',phone:$('profilePhone')?.value||''});
   $('profileName').addEventListener('input',saveProfileFields);
   $('profilePhone').addEventListener('input',saveProfileFields);
-  $('profileEmail').addEventListener('input',()=>{
-    const current=String($('profileEmail').value||'').trim().toLowerCase();
-    saveProfileFields();
-    if(state.emailVerification&&state.emailVerification.email!==current){state.emailVerification=null;$('emailVerificationPanel')?.classList.add('hidden');$('emailVerificationStatus').textContent='';$('emailVerificationStatus').className='identity-verify-status';}
-  });
   document.querySelectorAll('#questionForm .question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);
   updateLiveTotal();updateQuestionFoldSummaries();
   $('questionForm').addEventListener('change',()=>{document.querySelectorAll('#questionForm .question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateLiveTotal();updateQuestionFoldSummaries();});
@@ -1022,126 +1006,86 @@ function revealFirstMissingRequiredQuestion(){
   return null;
 }
 
-async function sendEmailVerificationUi(){
-  const email=String($('profileEmail')?.value||'').trim().toLowerCase();
-  if(!email){toast('請先輸入電子郵件地址');return;}
-  const btn=$('sendEmailCode');if(btn)btn.disabled=true;
-  try{
-    const result=await api('sendEmailVerification',state.activeSurvey.id,email);
-    state.emailVerification={email:email,token:'',sentAt:Date.now()};
-    $('emailVerificationPanel')?.classList.remove('hidden');
-    $('emailVerificationStatus').textContent=friendlySystemText(result.message||'認證信已寄出，請查看信箱。');
-    $('emailVerificationStatus').className='identity-verify-status';
-    $('profileEmailCode')?.focus();
-    toast('認證信已寄出');
-    if(btn){btn.textContent='重新寄送';setTimeout(()=>{if($('sendEmailCode'))$('sendEmailCode').disabled=false;},60000);}
-  }catch(err){toast(err.message);if(btn)btn.disabled=false;}
-}
-async function verifyEmailVerificationUi(){
-  const email=String($('profileEmail')?.value||'').trim().toLowerCase();
-  const code=String($('profileEmailCode')?.value||'').trim();
-  if(!state.emailVerification||state.emailVerification.email!==email){toast('請先寄送目前 Email 的認證碼');return;}
-  if(!/^\d{6}$/.test(code)){toast('請輸入六位數認證碼');return;}
-  const btn=document.querySelector('#emailVerificationPanel button');if(btn)btn.disabled=true;
-  try{
-    const result=await api('verifyEmailVerification',state.activeSurvey.id,email,code);
-    state.emailVerification={email:email,token:result.verificationToken,sentAt:state.emailVerification.sentAt};
-    $('emailVerificationPanel')?.classList.add('hidden');
-    $('emailVerificationStatus').textContent='✓ Email 已完成認證';
-    $('emailVerificationStatus').className='identity-verify-status success';
-    toast('Email 認證成功');
-  }catch(err){toast(err.message);if(btn)btn.disabled=false;}
-}
-
 async function submitCurrentSurvey(){
-  const profile={name:$('profileName').value.trim(),phone:$('profilePhone').value.trim(),email:$('profileEmail').value.trim().toLowerCase()};
+  const profile={name:$('profileName').value.trim(),phone:$('profilePhone').value.trim()};
   rememberIdentity(profile);
   if(!profile.name){toast('請填寫姓名');$('profileName')?.focus();return;}
-  const isEdit=!!state.editingResponse;
-  if(profile.email&&!isEdit&&(!state.emailVerification||state.emailVerification.email!==profile.email||!state.emailVerification.token)){
-    toast('請先完成 Email 認證，或清空 Email 改用其他核對方式');$('profileEmail')?.focus();return;
-  }
   if(revealFirstMissingRequiredQuestion())return;
-  if(!profile.phone&&!profile.email&&!(state.identityCredential?.surveyId===state.activeSurvey.id&&state.identityCredential?.modifyCode)){
-    showModal(`<h3>尚未填寫聯絡資料</h3><p>您尚未填寫手機或電子郵件。為方便日後核對身份及修改回覆，建議至少提供一項聯絡資料。</p><p class="small muted">如果您確定不提供，也可以自行設定六位數身份修改碼。</p><div class="btn-row"><button class="btn btn-secondary" onclick="closeModal(true);document.getElementById('profilePhone')?.focus()">請回去填寫</button><button class="btn btn-primary" onclick="openNoContactModifyCodeModal()">確定不提供</button></div>`);
-    return;
+  if(state.editingResponse){
+    const credential=state.identityCredential&&state.identityCredential.surveyId===state.activeSurvey.id?state.identityCredential.modifyCode:'';
+    if(!credential){toast('請重新查詢並核對回覆後再修改。');return;}
+    await performSurveySubmission(profile,credential);return;
   }
-  await performSurveySubmission(profile,state.identityCredential?.surveyId===state.activeSurvey.id?state.identityCredential.modifyCode:'');
+  openSetPasswordBeforeSubmit(profile);
 }
-
-function openNoContactModifyCodeModal(){
-  showModal(`<h3>設定六位數身份修改碼</h3><p>因為您沒有提供手機或電子郵件，為了方便日後核對身份及修改這份問卷，請自行設定一組六位數字的身份修改碼。</p><p class="small muted">日後若要修改您的問卷回覆，系統會要求輸入此修改碼，以確認您有權操作。此修改碼僅供您本人日後修改這份問卷使用，請勿提供給他人。</p><div class="field"><label>設定六位數修改碼</label><input id="newIdentityCode" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="請輸入六位數字"></div><div class="field"><label>再次輸入確認</label><input id="newIdentityCode2" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="請再次輸入相同數字"></div><div class="btn-row"><button class="btn btn-primary" onclick="confirmNoContactModifyCode()">確認並送出</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);
+function openSetPasswordBeforeSubmit(profile){
+  showModal(`<h3>設定六位數密碼</h3><p>請設定一組六位數字密碼，日後查詢、修改或刪除回覆時會使用。電話為選填；若有填電話，忘記密碼時可用姓名及原電話重新設定。</p><div class="field"><label>設定六位數密碼</label><input id="newIdentityCode" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="請輸入六位數字"></div><div class="field"><label>再次輸入確認</label><input id="newIdentityCode2" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="請再次輸入相同數字"></div><div class="btn-row"><button class="btn btn-primary" onclick="confirmSetPasswordAndSubmit()">確認並送出</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);
 }
-async function confirmNoContactModifyCode(){
+async function confirmSetPasswordAndSubmit(){
   const a=String($('newIdentityCode')?.value||'').trim(),b=String($('newIdentityCode2')?.value||'').trim();
-  if(!/^\d{6}$/.test(a)){toast('身份修改碼必須是六位數字');return;}
-  if(a!==b){toast('兩次輸入的修改碼不相同，請重新確認');$('newIdentityCode2')?.focus();return;}
+  if(!/^\d{6}$/.test(a)){toast('密碼必須是六位數字');return;}
+  if(a!==b){toast('兩次輸入的密碼不相同，請重新確認');$('newIdentityCode2')?.focus();return;}
+  const profile={name:$('profileName').value.trim(),phone:$('profilePhone').value.trim()};
   state.identityCredential={type:'code',modifyCode:a,surveyId:state.activeSurvey.id};
-  const profile={name:$('profileName').value.trim(),phone:$('profilePhone').value.trim(),email:$('profileEmail').value.trim().toLowerCase()};
-  closeModal(true);
-  await performSurveySubmission(profile,a);
+  closeModal(true);await performSurveySubmission(profile,a);
 }
 
 async function performSurveySubmission(profile,modifyCode){
-  const answers=collectAnswers();
-  const total=currentAmount();
-  const isEdit=!!state.editingResponse;
-  const submitProfile={...profile,modifyCode:modifyCode||'',emailVerificationToken:state.emailVerification&&state.emailVerification.email===profile.email?state.emailVerification.token:''};
+  const answers=collectAnswers(),total=currentAmount(),isEdit=!!state.editingResponse;
+  const submitProfile={...profile,modifyCode:modifyCode||''};
   if(!confirm(`${isEdit?'確認儲存修改':'確認送出問卷'}？\n姓名：${profile.name}\n金額：${money(total)}`))return;
   setBusy(true,'正在送出／儲存問卷回覆…');
   try{
-    let result;
-    if(isEdit)result=await api('editMyResponse',state.activeSurvey.id,submitProfile,state.editingResponse.responseId,answers);
-    else result=await api('submitResponse',state.activeSurvey.id,submitProfile,answers);
+    let result;if(isEdit)result=await api('editMyResponse',state.activeSurvey.id,submitProfile,state.editingResponse.responseId,answers);else result=await api('submitResponse',state.activeSurvey.id,submitProfile,answers);
     if(result.duplicate){toast(result.message);openLookup(state.activeSurvey.id);return;}
     if(!result.ok)throw new Error(result.message||'送出失敗');
-    rememberIdentity(profile);state.editingResponse=null;state.identityCredential=null;state.emailVerification=null;
+    rememberIdentity(profile);state.editingResponse=null;state.identityCredential=null;
     const filled=renderFilledAnswersHtml(state.activeSurvey,answers);
-    const codeNote=modifyCode&&!isEdit?'<div class="notice" style="margin-top:10px">您使用自行設定的六位數修改碼作為身份核對資料，請妥善記住，日後修改回覆時會用到。</div>':'';
+    const codeNote=!isEdit?'<div class="notice" style="margin-top:10px">請妥善記住剛設定的六位數密碼。系統不會保存密碼明文；忘記時可使用原電話重設，未留電話者請聯絡管理者。</div>':'';
     showModal(`<div style="text-align:center"><div style="font-size:50px">🎉</div><h3>${isEdit?'修改完成':'送出成功！'}</h3><p class="muted small">${esc(friendlySystemText(result.message||'資料已安全寫入系統。'))}</p><div class="notice success">回覆編號：<b>${esc(result.responseId||'已更新')}</b><br>金額：<b>${money(result.amount==null?total:result.amount)}</b></div>${codeNote}<div class="order-card" style="text-align:left;margin-top:12px"><b>本次填寫明細</b>${filled}</div><button class="btn btn-primary btn-block" style="margin-top:14px" onclick="closeModal(true);appNavigateBack();loadPublic()">完成</button></div>`);
   }catch(err){toast(err.message)}finally{setBusy(false)}
 }
 
 function openLookup(surveyId){
-  if(!surveyId){toast('請先選擇問卷');return}
-  state.lookupSurveyId=surveyId;
-  const remembered=state.identity||{};
-  state.lookupIdentityProfile=null;state.editingResponse=null;
-  showModal(`<h3>查詢我的回覆</h3><div id="lookupPublicSummary"></div><p class="small muted">請輸入填寫時的姓名，並提供當初使用的手機、Email 或六位數身份修改碼其中一項。若當初有填手機及 Email，任一項都可以核對。</p><div class="field"><label>姓名</label><input id="lookupName" class="input" maxlength="60" value="${esc(remembered.name||'')}" placeholder="請輸入姓名"></div><div class="field"><label>手機／聯絡電話（選填）</label><input id="lookupPhone" class="input" inputmode="tel" maxlength="20" value="${esc(remembered.phone||'')}" placeholder="當初有填手機才輸入"></div><div class="field"><label>Email（選填）</label><input id="lookupEmail" class="input" type="email" maxlength="254" value="${esc(remembered.email||'')}" placeholder="當初有填 Email 才輸入"></div><div class="field"><label>六位數身份修改碼（選填）</label><input id="lookupModifyCode" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="只有未提供手機及 Email 時使用"></div><div id="lookupResult"></div><div class="btn-row lookup-actions"><button id="lookupActionBtn" class="btn btn-primary" onclick="doLookup()">查詢</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);
-  const saveLookupFields=()=>rememberIdentity({name:$('lookupName')?.value||'',phone:$('lookupPhone')?.value||'',email:$('lookupEmail')?.value||''});
-  $('lookupName').addEventListener('input',saveLookupFields);
-  $('lookupPhone').addEventListener('input',saveLookupFields);
-  $('lookupEmail').addEventListener('input',saveLookupFields);
-  // 已結束問卷的公開摘要只在使用者主動進入查詢流程時載入，並顯示在查詢內容最上方。
+  if(!surveyId){toast('請先選擇問卷');return;}
+  state.lookupSurveyId=surveyId;const remembered=state.identity||{};state.lookupIdentityProfile=null;state.editingResponse=null;
+  showModal(`<h3>查詢我的回覆</h3><div id="lookupPublicSummary"></div><p class="small muted">請輸入填寫時的姓名及六位數密碼。若忘記密碼且當初有留電話，可使用原電話重新設定；當初未留電話，請聯絡管理者協助。</p><div class="field"><label>姓名</label><input id="lookupName" class="input" maxlength="60" value="${esc(remembered.name||'')}" placeholder="請輸入姓名"></div><div class="field"><label>六位數密碼</label><input id="lookupModifyCode" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="請輸入六位數密碼"></div><button class="btn btn-plain btn-block" type="button" onclick="openForgotPassword('${esc(surveyId)}')">忘記密碼？使用原電話重新設定</button><div id="lookupResult"></div><div class="btn-row lookup-actions"><button id="lookupActionBtn" class="btn btn-primary" onclick="doLookup()">查詢</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);
+  $('lookupName').addEventListener('input',()=>rememberIdentity({name:$('lookupName').value,phone:remembered.phone||''}));
   $('lookupPublicSummary').innerHTML='<div class="notice" style="margin:8px 0">正在確認問卷狀態…</div>';
-  api('getPublicSurvey',surveyId,null,true).then(result=>{
-    if(state.lookupSurveyId!==surveyId||!$('lookupPublicSummary'))return;
-    $('lookupPublicSummary').innerHTML=result.survey.status==='已結束'?renderPublicSummaryStats(result.survey,'問卷最終公開摘要'):'';
-  }).catch(err=>{
-    if(state.lookupSurveyId===surveyId&&$('lookupPublicSummary'))$('lookupPublicSummary').innerHTML='';
-    console.warn('讀取問卷公開摘要失敗：',err);
-  });
+  api('getPublicSurvey',surveyId,null,true).then(result=>{if(state.lookupSurveyId!==surveyId||!$('lookupPublicSummary'))return;$('lookupPublicSummary').innerHTML=result.survey.status==='已結束'?renderPublicSummaryStats(result.survey,'問卷最終公開摘要'):'';}).catch(()=>{if($('lookupPublicSummary'))$('lookupPublicSummary').innerHTML='';});
 }
 async function doLookup(){
-  const profile={name:$('lookupName').value.trim(),phone:$('lookupPhone').value.trim(),email:$('lookupEmail').value.trim().toLowerCase(),modifyCode:$('lookupModifyCode').value.trim()};
-  const actionButton=$('lookupActionBtn');
-  if(actionButton){actionButton.textContent='查詢';actionButton.className='btn btn-primary';actionButton.onclick=doLookup;}
-  $('lookupResult').innerHTML='';state.editingResponse=null;state.lookupIdentityProfile=profile;
-  rememberIdentity({name:profile.name,phone:profile.phone,email:profile.email});
-  if(!profile.name){toast('請輸入姓名');return;}
-  if(!profile.phone&&!profile.email&&!profile.modifyCode){toast('請輸入手機、Email 或六位數身份修改碼其中一項');return;}
-  if(profile.modifyCode)state.identityCredential={type:'code',modifyCode:profile.modifyCode,surveyId:state.lookupSurveyId};
-  else state.identityCredential=null;
+  const profile={name:$('lookupName').value.trim(),modifyCode:$('lookupModifyCode').value.trim()};
+  const actionButton=$('lookupActionBtn');if(actionButton){actionButton.textContent='查詢';actionButton.className='btn btn-primary';actionButton.onclick=doLookup;}
+  $('lookupResult').innerHTML='';state.editingResponse=null;state.lookupIdentityProfile=profile;rememberIdentity({name:profile.name});
+  if(!profile.name){toast('請輸入姓名');return;}if(!/^\d{6}$/.test(profile.modifyCode)){toast('請輸入六位數密碼');return;}
+  state.identityCredential={type:'code',modifyCode:profile.modifyCode,surveyId:state.lookupSurveyId};
   setBusy(true,'正在查詢你的回覆…');
   try{
     const r=await api('lookupMyResponse',state.lookupSurveyId,profile);
     if(!r.found){$('lookupResult').innerHTML=`<div class="notice error">${esc(friendlySystemText(r.message||'查無資料'))}</div>`;return;}
     const surveyData=await api('getPublicSurvey',state.lookupSurveyId,null,true);state.activeSurvey=surveyData.survey;if($('lookupPublicSummary'))$('lookupPublicSummary').innerHTML=renderPublicSummaryStats(state.activeSurvey,'問卷最終公開摘要');
-    state.editingResponse=r.response;
-    const s=state.activeSurvey,resp=r.response;
-    $('lookupResult').innerHTML=`<div class="notice success">已找到你的回覆。<br>回覆編號：<b>${esc(resp.responseId)}</b><br>填寫時間：${esc(dateText(resp.submittedAt))}<br>金額：<b>${money(resp.amount)}</b></div><div class="order-card">${renderFilledAnswersHtml(s,resp.answers)}</div>${r.canEdit?'<button class="btn btn-primary btn-block" style="margin-top:14px" onclick="closeModal(true);openSurveyForEdit()">修改我的回覆</button>':'<div class="notice" style="margin-top:14px">這份問卷已結束或已停止修改，目前只能查看及刪除自己的回覆。</div>'}`;
+    state.editingResponse=r.response;const s=state.activeSurvey,resp=r.response;
+    $('lookupResult').innerHTML=`<div class="notice success">已找到你的回覆。<br>回覆編號：<b>${esc(resp.responseId)}</b><br>填寫時間：${esc(dateText(resp.submittedAt))}<br>金額：<b>${money(resp.amount)}</b></div><div class="order-card">${renderFilledAnswersHtml(s,resp.answers)}</div><button class="btn btn-secondary btn-block" style="margin-top:10px" onclick="openChangeMyPassword()">修改六位數密碼</button>${r.canEdit?'<button class="btn btn-primary btn-block" style="margin-top:10px" onclick="closeModal(true);openSurveyForEdit()">修改我的回覆</button>':'<div class="notice" style="margin-top:14px">這份問卷已結束或已停止修改，目前只能查看及刪除自己的回覆。</div>'}`;
     if(actionButton){actionButton.textContent='刪除';actionButton.className='btn btn-danger';actionButton.onclick=confirmDeleteMyResponse;}
   }catch(err){$('lookupResult').innerHTML=`<div class="notice error">${esc(friendlyErrorText(err))}</div>`}finally{setBusy(false)}
+}
+function openChangeMyPassword(){
+  if(!state.editingResponse||!state.lookupIdentityProfile)return;
+  showModal(`<h3>修改六位數密碼</h3><p class="small muted">請輸入目前密碼及新的六位數密碼。修改成功後，舊密碼立即失效。</p><div class="field"><label>目前密碼</label><input id="changeOldPassword" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div><div class="field"><label>新密碼</label><input id="changeNewPassword" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div class="field"><label>再次輸入新密碼</label><input id="changeNewPassword2" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div class="btn-row"><button class="btn btn-primary" onclick="saveChangedMyPassword()">確認修改</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);
+}
+async function saveChangedMyPassword(){
+  const oldCode=$('changeOldPassword').value.trim(),a=$('changeNewPassword').value.trim(),b=$('changeNewPassword2').value.trim();
+  if(!/^\d{6}$/.test(oldCode)||!/^\d{6}$/.test(a)){toast('密碼都必須是六位數字');return;}if(a!==b){toast('兩次輸入的新密碼不相同');return;}if(a===oldCode){toast('新密碼不可與目前密碼相同');return;}
+  setBusy(true,'正在更新密碼…');try{const surveyId=state.lookupSurveyId,name=state.lookupIdentityProfile.name;const r=await api('changeMyResponsePassword',surveyId,name,state.editingResponse.responseId,oldCode,a);state.lookupIdentityProfile.modifyCode=a;state.identityCredential={type:'code',modifyCode:a,surveyId:surveyId};closeModal(true);toast(r.message);openLookup(surveyId);$('lookupModifyCode').value=a;}catch(err){toast(err.message)}finally{setBusy(false)}
+}
+function openForgotPassword(surveyId){
+  showModal(`<h3>忘記密碼／重新設定</h3><p class="small muted">請輸入當初填寫的姓名及原電話。若當初沒有留下電話，請聯絡管理者協助重設。</p><div class="field"><label>姓名</label><input id="resetPasswordName" class="input" maxlength="60" value="${esc((state.identity||{}).name||'')}"></div><div class="field"><label>原本填寫的手機／聯絡電話</label><input id="resetPasswordPhone" class="input" inputmode="tel" maxlength="20" value="${esc((state.identity||{}).phone||'')}"></div><div class="field"><label>設定新密碼</label><input id="resetPasswordNew" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div class="field"><label>再次輸入新密碼</label><input id="resetPasswordNew2" class="input" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div class="btn-row"><button class="btn btn-primary" onclick="submitForgotPassword('${esc(surveyId)}')">重新設定</button><button class="btn btn-plain" onclick="openLookup('${esc(surveyId)}')">返回查詢</button></div>`);
+}
+async function submitForgotPassword(surveyId){
+  const name=$('resetPasswordName').value.trim(),phone=$('resetPasswordPhone').value.trim(),a=$('resetPasswordNew').value.trim(),b=$('resetPasswordNew2').value.trim();
+  if(!name||!phone){toast('請輸入姓名及原電話');return;}if(!/^\d{6}$/.test(a)){toast('新密碼必須是六位數字');return;}if(a!==b){toast('兩次輸入的新密碼不相同');return;}
+  setBusy(true,'正在核對電話並重新設定密碼…');try{const r=await api('resetMyResponsePassword',surveyId,name,phone,a);rememberIdentity({name,phone});closeModal(true);toast(r.message);openLookup(surveyId);}catch(err){toast(err.message)}finally{setBusy(false)}
 }
 
 async function confirmDeleteMyResponse(){
@@ -1965,10 +1909,11 @@ function renderResponses(){
   }
   const questionStatsCard=`<div class="card"><h3>逐題統計（管理者專用）</h3>${renderAdminQuestionStatsHtml(s,state.adminQuestionStats||{})}</div>`;
   const generalStatsCard=hasGeneralOptionQuestions?`<div class="card"><h3>一般選項統計</h3>${stats||'<div class="muted small">目前尚無一般選項作答。</div>'}</div>`:'';
-  $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero"><h2>${esc(s.displayNo||'')}｜${esc(s.title)}</h2><p>問卷回覆及統計資料</p></section><div class="card"><div class="stat-grid"><div class="stat"><b>${list.length}</b><span>回覆筆數</span></div><div class="stat"><b>${money(total)}</b><span>金額合計</span></div><div class="stat"><b>${s.status==='開放中'?'開放中':s.status==='已結束'?'已結束':'未開放'}</b><span>問卷狀態</span></div></div><a class="btn btn-green btn-block" style="display:flex;width:100%;margin-top:20px;text-decoration:none;text-align:center;justify-content:center" href="${esc(s.resultSheetUrl||'#')}" target="_blank" rel="noopener noreferrer">開啟問卷資料表</a></div><div class="card"><h3>店家下單統整（商品數量、客製化及金額）</h3>${renderShopOrderSummaryHtml(shopSummary)}</div>${generalStatsCard}<div class="card"><h3>個別回覆</h3>${list.length?list.map(r=>`<div class="order-card"><div class="order-top"><b>${esc(r.name)}${r.phone?'（電話 '+esc(r.phone)+'）':(r.phoneLast4?'（電話末四碼 '+esc(r.phoneLast4)+'）':'')}</b><span class="amount">${money(r.amount)}</span></div><div class="tiny muted">${esc(dateText(r.submittedAt))} ・ ${esc(r.responseId)}</div>${renderFilledAnswersHtml(s,r.answers)}<button class="btn btn-secondary btn-block" style="margin-top:10px" onclick="adminEditResponse('${esc(r.responseId)}')">管理者修改這筆回覆</button></div>`).join(''):'<div class="notice">目前沒有回覆。</div>'}</div>${questionStatsCard}`;
+  $('main').innerHTML=`<button class="back" onclick="appNavigateBack()">← 返回問卷列表</button><section class="hero"><h2>${esc(s.displayNo||'')}｜${esc(s.title)}</h2><p>問卷回覆及統計資料</p></section><div class="card"><div class="stat-grid"><div class="stat"><b>${list.length}</b><span>回覆筆數</span></div><div class="stat"><b>${money(total)}</b><span>金額合計</span></div><div class="stat"><b>${s.status==='開放中'?'開放中':s.status==='已結束'?'已結束':'未開放'}</b><span>問卷狀態</span></div></div><a class="btn btn-green btn-block" style="display:flex;width:100%;margin-top:20px;text-decoration:none;text-align:center;justify-content:center" href="${esc(s.resultSheetUrl||'#')}" target="_blank" rel="noopener noreferrer">開啟問卷資料表</a></div><div class="card"><h3>店家下單統整（商品數量、客製化及金額）</h3>${renderShopOrderSummaryHtml(shopSummary)}</div>${generalStatsCard}<div class="card"><h3>個別回覆</h3>${list.length?list.map(r=>`<div class="order-card"><div class="order-top"><b>${esc(r.name)}${r.phone?'（電話 '+esc(r.phone)+'）':(r.phoneLast4?'（電話末四碼 '+esc(r.phoneLast4)+'）':'')}</b><span class="amount">${money(r.amount)}</span></div><div class="tiny muted">${esc(dateText(r.submittedAt))} ・ ${esc(r.responseId)}</div>${renderFilledAnswersHtml(s,r.answers)}<div class="btn-row" style="margin-top:10px"><button class="btn btn-secondary" onclick="adminEditResponse('${esc(r.responseId)}')">管理者修改這筆回覆</button><button class="btn btn-plain" onclick="adminResetRespondentPassword('${esc(r.responseId)}')">協助重設密碼</button></div></div>`).join(''):'<div class="notice">目前沒有回覆。</div>'}</div>${questionStatsCard}`;
 }
 function adminEditResponse(responseId){const r=state.adminResponses.find(x=>x.responseId===responseId);if(!r)return;const s=state.adminSurvey;showModal(`<h3>管理者修改回覆</h3><p class="small muted">${esc(r.name)} ・ ${esc(responseId)}</p><div id="adminQuestionForm">${renderSurveyQuestionGroups(s.questions||[],r.answers)}</div><div class="btn-row"><button class="btn btn-primary" onclick="saveAdminResponse('${esc(responseId)}')">儲存</button><button class="btn btn-plain" onclick="closeModal()">取消</button></div>`);const root=$('adminQuestionForm');root.querySelectorAll('.question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateQuestionFoldSummaries(root);root.addEventListener('change',()=>{root.querySelectorAll('.question-box[data-item-mode="product"]').forEach(syncProductOptionAvailability);updateQuestionFoldSummaries(root)});root.addEventListener('input',()=>updateQuestionFoldSummaries(root))}
 async function saveAdminResponse(id){const answers=collectAnswersFrom('#adminQuestionForm');setBusy(true);try{const r=await api('adminUpdateResponse',state.token,state.adminSurvey.id,id,answers);toast(r.message);closeModal();await viewResponses(state.adminSurvey.id)}catch(err){toast(err.message)}finally{setBusy(false)}}
+async function adminResetRespondentPassword(responseId){const r=state.adminResponses.find(x=>x.responseId===responseId);if(!r)return;if(!confirm(`確定協助「${r.name}」重設六位數密碼？\n\n系統會產生一組暫時密碼，原密碼立即失效；不會修改或刪除問卷答案。請將暫時密碼交給填寫者，提醒他查詢後自行修改。`))return;setBusy(true,'正在重設填寫者密碼…');try{const result=await api('adminResetResponsePassword',state.token,state.adminSurvey.id,responseId);showModal(`<h3>暫時密碼已產生</h3><p>請將以下暫時密碼交給填寫者，並提醒他使用姓名及暫時密碼查詢回覆後，立即修改成自己的新密碼。</p><div class="notice success" style="font-size:24px;text-align:center;font-weight:800;letter-spacing:4px">${esc(result.temporaryPassword)}</div><p class="tiny muted">此密碼只顯示這一次。管理者關閉視窗後，系統不會再顯示明文。</p><button class="btn btn-primary btn-block" onclick="closeModal()">我已記下暫時密碼</button>`);}catch(err){toast(err.message)}finally{setBusy(false)}}
 
 async function exportSurveyExcel(id){setBusy(true);try{const r=await api('exportSurveyXlsx',state.token,id);const raw=atob(r.base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Excel 匯出完成')}catch(err){toast('匯出失敗：'+err.message)}finally{setBusy(false)}}
 function renderSettings(){const s=state.adminOverview.settings||{};const recoveryWarning=state.adminOverview.configCorrupted?`<div class="notice error">目前 JSON 設定檔無法讀取：${esc(friendlySystemText(state.adminOverview.configError||'格式錯誤'))}。請從下方選擇有效的歷史備份進行還原；此時不要建立新問卷或修改備份設定。</div>`:'';const restoreNotice=s.restoreInProgress?'<div class="notice error">系統目前正在執行或等待續傳還原。為避免資料在還原期間被覆蓋，新增、修改、刪除及其他管理操作暫停；請在下方續傳或取消（若已開始套用中央資料，須續傳完成）。</div>':'';$('adminContent').innerHTML=`<div class="card"><h3>📦 資料備份與還原</h3>${recoveryWarning}${restoreNotice}<div class="notice success">系統會在修改問卷設定前自動保存上一版，每天凌晨約 3 點另建立完整備份。</div><div class="field"><label class="checkline"><input id="autoBackup" type="checkbox" ${s.autoBackup!==false?'checked':''}> 啟用自動備份</label></div><div class="editor-grid"><div class="field"><label>設定版本保留數</label><input id="configKeep" type="number" class="input" min="10" max="100" value="${Number(s.configBackupKeep||50)}"></div><div class="field"><label>完整備份保留數</label><input id="fullKeep" type="number" class="input" min="3" max="30" value="${Number(s.fullBackupKeep||10)}"></div></div><button class="btn btn-secondary btn-block" onclick="saveBackupPrefs()">儲存備份設定</button><div class="divider"></div><div class="notice">最近完整備份：${esc(s.lastBackupAt||'尚未備份')}<br>完整備份會包含全部問卷設定、回覆資料及獨立草稿設計。每完成一份試算表或一張舊式工作表就會保存進度；系統中斷後可續傳，背景觸發器也會接續處理。</div><button class="btn btn-primary btn-block" style="margin-top:10px" onclick="runManualBackup()">📦 立即完整備份</button><div id="backupJobs" class="small muted" style="margin-top:12px">正在檢查未完成工作…</div><div class="divider"></div><h3>手動還原</h3><p class="small muted">選擇歷史備份，先預覽內容，再決定只還原問卷設定或完整還原設定及回覆。還原前系統會先保護目前資料。</p><button class="btn btn-plain btn-block" onclick="refreshBackupList()">重新整理備份清單</button><div id="backupList" class="small muted" style="margin-top:12px">尚未載入備份清單。</div></div><div class="card"><h3>🔐 管理者密碼設定</h3><p class="small muted">密碼僅儲存在系統安全設定區，網頁及系統設定檔都不會保存密碼。</p><div class="field"><label>新密碼（8 至 64 個字元）</label><input id="newPassword" class="input" type="password" maxlength="64" autocomplete="new-password"></div><div class="field"><label>再次輸入新密碼</label><input id="newPassword2" class="input" type="password" maxlength="64" autocomplete="new-password"></div><button class="btn btn-primary btn-block" onclick="saveNewPassword()">修改管理者密碼</button></div><div class="card"><h3>系統管理資料</h3><div class="btn-row"><a class="btn btn-plain" style="text-decoration:none;text-align:center" target="_blank" href="${esc(s.resultSpreadsheetUrl||'#')}">開啟問卷總控資料表</a><a class="btn btn-plain" style="text-decoration:none;text-align:center" target="_blank" href="${esc(s.jsonFileUrl||'#')}">開啟系統設定檔</a></div></div>`;refreshBackupList();refreshBackupJobs()}
